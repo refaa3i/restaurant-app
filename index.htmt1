@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>قائمة الطاولة</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; }
+    #menu { margin-top: 20px; }
+    .menu-item { margin: 5px 0; }
+    #orderBtn { margin-top: 20px; padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    #notes { margin-top: 10px; width: 100%; height: 60px; }
+  </style>
+</head>
+<body>
+  <h1>قائمة الطلبات</h1>
+  <div id="menu">تحميل القائمة...</div>
+
+  <textarea id="notes" placeholder="اكتب ملاحظتك هنا"></textarea><br>
+  <button id="orderBtn">تأكيد الطلب</button>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // بيانات Firebase الخاصة بك
+    const firebaseConfig = {
+      apiKey: "AIzaSyXXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX",
+      authDomain: "myrestaurant-12345.firebaseapp.com",
+      databaseURL: "https://myrestaurant-12345-default-rtdb.firebaseio.com",
+      projectId: "myrestaurant-12345",
+      storageBucket: "myrestaurant-12345.appspot.com",
+      messagingSenderId: "1234567890",
+      appId: "1:1234567890:web:abcdefghijklmno"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // قراءة رقم الطاولة من الرابط
+    const params = new URLSearchParams(window.location.search);
+    const table = params.get("table") || "1";
+
+    // تحميل القائمة
+    async function loadMenu() {
+      const menuRef = ref(db, "menus/");
+      const snapshot = await get(menuRef);
+      const container = document.getElementById("menu");
+
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        container.innerHTML = `<h2>قائمة الطاولة ${table}</h2>`;
+        Object.entries(data).forEach(([name, item]) => {
+          container.innerHTML += `<div class="menu-item">${name}: ${item.price} جنيه</div>`;
+        });
+      } else {
+        container.innerHTML = "لا توجد قائمة!";
+      }
+    }
+
+    loadMenu();
+
+    // زر الطلب
+    document.getElementById("orderBtn").addEventListener("click", async () => {
+      const notes = document.getElementById("notes").value;
+      // تغيير لون الصفحة للطاولة للأحمر عند الطلب
+      document.body.style.backgroundColor = "#ffcccc";
+
+      // إرسال الملاحظات والطاولة لفايربيز (مثال)
+      await set(ref(db, `orders/table${table}`), {
+        notes: notes,
+        timestamp: Date.now()
+      });
+
+      alert("تم إرسال الطلب بنجاح!");
+    });
+  </script>
+</body>
+</html>
